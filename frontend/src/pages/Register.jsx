@@ -9,7 +9,7 @@ import { BASE_URL } from '../utils/config'
 
 const Register = () => {
    const [credentials, setCredentials] = useState({
-      userName: undefined,
+      username: undefined,
       email: undefined,
       password: undefined
    })
@@ -34,7 +34,10 @@ const Register = () => {
          })
          const result = await res.json()
 
-         if(!res.ok) alert(result.message)
+         if(!res.ok) {
+            alert(result.message)
+            return
+         }
 
          dispatch({type:'REGISTER_SUCCESS'})
          navigate('/login')

@@ -5,21 +5,40 @@ import jwt from 'jsonwebtoken'
 // user register
 export const register = async (req, res) => {
    try {
+      const { username, email, password, photo } = req.body
+
+      if (!username || !email || !password) {
+         return res.status(400).json({ success: false, message: "Username, email and password are required." })
+      }
+
       //hashing password
       const salt = bcrypt.genSaltSync(10)
-      const hash = bcrypt.hashSync(req.body.password, salt)
+      const hash = bcrypt.hashSync(password, salt)
 
       const newUser = new User({
-         username: req.body.username,
-         email: req.body.email,
+         username,
+         email,
          password: hash,
-         photo: req.body.photo
+         photo
       })
 
       await newUser.save()
 
       res.status(200).json({ success: true, message: "Successfully created!" })
    } catch (error) {
+      console.log("REGISTER ERROR:", error)
+
+      // duplicate username or email (unique index)
+      if (error.code === 11000) {
+         const field = Object.keys(error.keyPattern || {})[0] || "username or email"
+         return res.status(409).json({ success: false, message: `This ${field} is already registered.` })
+      }
+
+      // database not connected
+      if (error.name === 'MongooseError' || error.name === 'MongoServerSelectionError') {
+         return res.status(503).json({ success: false, message: "Database is not connected. Please check the server." })
+      }
+
       res.status(500).json({ success: false, message: "Failed to create! Try again." })
    }
 }

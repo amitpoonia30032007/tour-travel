@@ -1,9 +1,18 @@
 import { createContext, useEffect, useReducer } from 'react'
 
+const getUserFromStorage = () => {
+   try {
+      const storedUser = localStorage.getItem("user")
+      if (!storedUser || storedUser === "undefined") return null
+      return JSON.parse(storedUser)
+   } catch (error) {
+      localStorage.removeItem("user")
+      return null
+   }
+}
+
 const initial_state = {
-   // user: localStorage.getItem("user") !== undefined ? JSON.stringify(localStorage.getItem("user")) : null,
-   // user: localStorage.getItem("user") !== undefined ? localStorage.getItem("user") : null,
-   user: localStorage.getItem("user") !== undefined ? JSON.parse(localStorage.getItem("user")) : null,
+   user: getUserFromStorage(),
    loading: false,
    error: null
 }
@@ -20,7 +29,7 @@ const AuthReducer = (state, action) => {
          }
       case 'LOGIN_SUCCESS':
          return {
-            user: action.payload,
+            user: action.payload || null,
             loading: false,
             error: null
          }
@@ -48,21 +57,27 @@ const AuthReducer = (state, action) => {
    }
 }
 
-
 export const AuthContextProvider = ({ children }) => {
-
    const [state, dispatch] = useReducer(AuthReducer, initial_state)
 
    useEffect(() => {
-      localStorage.setItem("user", JSON.stringify(state.user))
+      if (state.user) {
+         localStorage.setItem("user", JSON.stringify(state.user))
+      } else {
+         localStorage.removeItem("user")
+      }
    }, [state.user])
 
-   return <AuthContext.Provider value={{
-      user: state.user,
-      loading: state.loading,
-      error: state.error,
-      dispatch,
-   }}>
-      {children}
-   </AuthContext.Provider>
+   return (
+      <AuthContext.Provider
+         value={{
+            user: state.user,
+            loading: state.loading,
+            error: state.error,
+            dispatch,
+         }}
+      >
+         {children}
+      </AuthContext.Provider>
+   )
 }
